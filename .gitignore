@@ -1,0 +1,12 @@
+node_modules
+.env
+.dev.vars
+*.sqlite*
+.wrangler
+.DS_Store
+.env.*
+!.env.example
+.claude
+# Private notes and the competition entry's draft
+NEXT-STEPS.md
+entry/ENTRY.md

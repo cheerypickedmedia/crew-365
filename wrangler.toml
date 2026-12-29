@@ -1,0 +1,21 @@
+name = "crew-365"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+ORIGIN = "https://crew-365.royncheeri.workers.dev"
+CONTACT = ""
+
+[assets]
+directory = "public"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/auth/*", "/hevy-webhook"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "crew-365"
+database_id = "d88e0e51-a511-45c4-919c-1c75c79ef701"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["7,22,37,52 * * * *"]

@@ -1,0 +1,14 @@
+{
+  "name": "crew-365",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "demo": "node --disable-warning=ExperimentalWarning dev/demo.ts",
+    "start": "node --disable-warning=ExperimentalWarning dev/server.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "keys": "node dev/keys.ts",
+    "deploy": "npx wrangler@4 deploy"
+  }
+}
