@@ -16,7 +16,7 @@ The screenshots show a sample group.
 
 1. Open the link, tap **Take on the 365**, and enter your name and a group name. No password or email needed.
 2. Tap **Invite** and send the link to your friends. Groups hold up to 12 people.
-3. If you use Hevy, tap **Connect Hevy** in Settings. Hevy Pro isn't needed. Until Hevy has approved the app, it can connect at most 10 Hevy accounts.
+3. If you use Hevy, tap **Connect Hevy** on the Group page or in Settings. Hevy Pro isn't needed. Until Hevy has approved the app, it can connect at most 10 Hevy accounts.
 4. Each day, tick off your reps.
 
 To leave for good, **End my challenge and delete my data** in Settings deletes everything the live app holds about you. See the [privacy page](https://crew-365.royncheeri.workers.dev/privacy), which also has the address for questions and problems.

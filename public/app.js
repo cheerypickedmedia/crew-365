@@ -269,6 +269,10 @@ async function setup() {
 
 // ---------- the group ----------
 
+// Hevy is optional, so the offer to connect it can be put away on this device. Settings always has it.
+let noHevy = false;
+try { noHevy = localStorage.getItem('no-hevy') === 'yes'; } catch { /* storage is off */ }
+
 function group() {
   const { group: g, challenge: c, me } = state;
   const you = g.people.find(p => p.you);
@@ -287,6 +291,7 @@ function group() {
 
   // The two exercises, always in the same place: today's reps when active, a button when not.
   const canLog = you.target > 0;
+  const offer = state.hevy && !me.connected && me.problem !== 'gone' && !noHevy;
   const mine = MOVES.map(([key, name]) => {
     if (!c[key]) return h`<div class="ex">${figure(key)}<div class="grow"><b class="exname">${name}</b><span class="mut small">Not active</span></div>${state.canChange && h`<button type="button" class="btn little" data-pick="${key}" aria-label="Activate ${name}">Activate</button>`}</div>`;
     const reps = you[key] ?? 0, target = you.target || c.target || (c.mode === 'climb' ? 50 : c.perDay), full = reps >= target;
@@ -313,7 +318,7 @@ function group() {
   return h`${bar(g.name, '', g.code && h`<button class="pill" data-act="invite">Invite</button>`)}
   <main>
     <div class="stack pad">
-      ${me.problem === 'gone' && h`<div class="card warm stack"><p><strong>Hevy is disconnected.</strong> Reps you logged here still count. Connect again in Settings to keep saving copies in Hevy.</p><button class="btn soft" data-act="seen">OK</button></div>`}
+      ${me.problem === 'gone' && h`<div class="card warm stack"><p><strong>Hevy is disconnected.</strong> Reps you logged here still count. Connect again to keep saving copies in Hevy.</p><div class="row"><a class="btn" href="/auth/start">Connect Hevy</a><button class="btn soft" data-act="seen">Not now</button></div></div>`}
       ${me.connected && state.waiting && h`<p class="card">Some reps haven't reached Hevy yet. They count here, and we'll keep trying.</p>`}
       ${!g.solo && !me.share && h`<p class="card">You're hidden from ${g.name}. Turn on sharing in Settings to take part again.</p>`}
       <section class="card stack">${headline}
@@ -325,7 +330,8 @@ function group() {
       ${!you.done && you.target > 0 && state.nudgedBy.length > 0 && h`<p class="card warm"><strong>${list(state.nudgedBy)} nudged you.</strong></p>`}
       ${!you.done && you.target > 0 && state.level === 'hard' && due.length > 1 && h`<p>The group's streak is waiting on ${others.length ? list(['you', ...others]) : 'you'}.</p>`}
       ${!over && h`<section class="card flush"><h2 class="cardtitle">Your reps today</h2>${mine}
-        ${canLog && h`<div class="row inset last"><a class="btn${you.done ? ' soft' : ''}" href="/log" data-go>${you.done ? 'Log more reps' : 'Log reps'}</a>${me.connected && h`<a class="btn soft" href="${hevyLink()}">Open Hevy</a>`}</div>`}
+        ${canLog && h`<div class="row inset last"><a class="btn${you.done ? ' soft' : ''}" href="/log" data-go>${you.done ? 'Log more reps' : 'Log reps'}</a>${me.connected && h`<a class="btn soft" href="${hevyLink()}">Open Hevy</a>`}${offer && h`<a class="btn soft" href="/auth/start">Connect Hevy</a>`}</div>`}
+        ${canLog && offer && h`<div class="inset ending small row between"><p class="mut grow">Do you use Hevy? Connect it to save your reps on your profile there too. It's optional.</p><button class="btn soft little" data-act="nohevy">Hide</button></div>`}
         ${canLog && me.connected && h`<div class="inset ending small stack"><p><strong>${you.done && state.copy === 'there' ? "Today's reps are on your Hevy profile" : you.done && state.copy ? "Today's reps are on their way to your Hevy profile" : 'Where to find your reps in Hevy'}</strong><br><span class="mut">Open Hevy and tap Profile. Reps you log here are in a workout called Day ${c.day} of 365. Hevy doesn't show them in its home feed.</span></p>
           ${!you.done && h`<p class="mut">Want them in the home feed too? Save them as a workout in Hevy first, then tick them off here. They won't be added twice.</p>`}</div>`}
         ${you.done && h`<p class="inset ending small mut">Done for today. The group counts up to ${you.target} a day.${c.day < 365 ? ` Tomorrow: ${both(c, c.tomorrow)}.` : ''}</p>`}</section>`}
@@ -484,6 +490,11 @@ const ACTS = {
     try { await navigator.clipboard.writeText(url); say('Link copied. Open it on your other phone.'); } catch { say(url); }
   },
   async disconnect() { await api('disconnect', {}); asking = ''; await load(); },
+  async nohevy() {
+    noHevy = true;
+    try { localStorage.setItem('no-hevy', 'yes'); } catch { /* storage is off */ }
+    say('Hidden. You can connect Hevy in Settings any time.');
+  },
   async seen() { await api('settings', { seen: true }); await refresh(); },
   async sync() { await api('sync', {}); await refresh(); },
   notify,
