@@ -150,7 +150,10 @@ test('the timer reminds only people who are not done', async () => {
   await maya.post('alerts', { endpoint: 'https://web.push.apple.com/maya' });
   await leo.post('alerts', { endpoint: 'https://web.push.apple.com/leo' });
   await maya.both(50);
-  w.time = Date.parse('2027-01-01T20:05:00Z');
+  w.time = Date.parse('2027-01-01T18:55:00Z');
+  await tick(env);
+  assert.deepEqual(alerts, []); // not before 7 PM
+  w.time = Date.parse('2027-01-01T19:05:00Z');
   await tick(env); await tick(env);
   assert.deepEqual(alerts, ['https://web.push.apple.com/leo']);
   w.time = Date.parse('2027-01-02T00:05:00Z');
@@ -161,6 +164,20 @@ test('the timer reminds only people who are not done', async () => {
   w.time = Date.parse('2027-01-03T00:05:00Z');
   await tick(env);
   assert.deepEqual((await maya.get('state')).group.waiting, ['Leo']);
+});
+
+test('a reminder that could not be sent is tried again, and a sent one is not', async () => {
+  const { env, w, pair2, alerts } = await world();
+  const { leo } = await pair2();
+  await leo.post('alerts', { endpoint: 'https://web.push.apple.com/leo' });
+  w.time = Date.parse('2027-01-01T20:05:00Z');
+  const send = env.fetch;
+  env.fetch = async (url, init) => String(url).includes('push.apple.com') ? new Response('', { status: 503 }) : send(url, init);
+  await tick(env);
+  assert.equal(alerts.length, 0);
+  env.fetch = send;
+  await tick(env); await tick(env);
+  assert.equal(alerts.length, 1);
 });
 
 test('changing or deleting a workout in Hevy changes nothing here', async () => {

@@ -9,7 +9,7 @@ import {
   type Challenge, type Entry, type Level, type Person,
 } from './rules.ts';
 
-export const REMIND_HOUR = 20;
+export const REMIND_HOUR = 19;
 
 // ---------- reading ----------
 
@@ -229,7 +229,8 @@ export async function tick(env: Env, limit = 8) {
         const me = await loadPerson(env, u.id);
         const t = me && tally(me.person, date);
         await env.db.run('UPDATE users SET reminded = ? WHERE id = ?', date, u.id);
-        if (t && t.target > 0 && !t.done) await alertUser(env, u.id);
+        // Marked first, so a crash can't send it over and over. Undone if it didn't go out, to try again next time.
+        if (t && t.target > 0 && !t.done && !await alertUser(env, u.id)) await env.db.run('UPDATE users SET reminded = ? WHERE id = ?', u.reminded, u.id);
       }
     } catch (e) { console.error('Timer:', (e as Error).message); }
   }

@@ -21,8 +21,10 @@ export async function pushToken(env: Env, endpoint: string) {
   return `${text}.${b64url(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(text)))}`;
 }
 
-export async function alertUser(env: Env, user: string) {
-  if (!env.vapid) return;
+/** False when nothing got through but trying again later might work. */
+export async function alertUser(env: Env, user: string): Promise<boolean> {
+  if (!env.vapid) return true;
+  let sent = false, failed = false;
   for (const { endpoint } of await env.db.all('SELECT endpoint FROM subs WHERE user_id = ?', user)) {
     try {
       const res = await env.fetch(endpoint, {
@@ -30,7 +32,10 @@ export async function alertUser(env: Env, user: string) {
         headers: { TTL: '14400', Urgency: 'high', Authorization: `vapid t=${await pushToken(env, endpoint)}, k=${env.vapid.publicKey}` },
         signal: AbortSignal.timeout(10_000),
       });
-      if (res.status === 404 || res.status === 410) await env.db.run('DELETE FROM subs WHERE endpoint = ?', endpoint);
-    } catch (e) { console.error('Notification not sent:', (e as Error).message); }
+      if (res.ok) sent = true;
+      else if (res.status === 404 || res.status === 410) await env.db.run('DELETE FROM subs WHERE endpoint = ?', endpoint);
+      else { failed = true; console.error('Notification not sent:', res.status); }
+    } catch (e) { failed = true; console.error('Notification not sent:', (e as Error).message); }
   }
+  return sent || !failed;
 }
